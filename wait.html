@@ -509,7 +509,6 @@ const DEFAULTS = {
     points("seatPoints", lines(cfg.seatPoints));
     const room = $("room"); room.querySelectorAll(".tbl,.sen").forEach(x => x.remove());
     for (const [n, x, y] of SEATS) { const t = el("div", "tbl", n); t.style.left = x + "%"; t.style.top = y + "%"; room.append(t); }
-    const sen = el("div", "sen", "先輩社員"); sen.style.left = SENPAI[0] + "%"; sen.style.top = SENPAI[1] + "%"; room.append(sen);
     const en = PAGES.filter(x => cfg[x[0]]).map(x => x[1]).join();
     if (en !== curPage) { curPage = en; showPage(0); }
   }
