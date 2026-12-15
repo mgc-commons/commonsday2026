@@ -72,7 +72,7 @@ body.screen{overflow:hidden;height:100vh}
 .step .tx{font-size:27px;font-weight:900;line-height:1.4}
 .step .sm{font-size:21px;font-weight:700;color:var(--muted);line-height:1.45;margin-top:4px}
 /* ページ2：名札の書き方 */
-.tagwrap{position:absolute;left:110px;right:30px;top:66px;bottom:22px;display:grid;grid-template-columns:520px 1fr;gap:34px;align-items:center}
+.tagwrap{position:absolute;left:110px;right:30px;top:62px;bottom:22px;display:grid;grid-template-columns:470px 1fr;gap:26px;align-items:center}
 .tagwrap .points li{font-size:26px}
 .tag{background:#fff;border:3px solid var(--ink);border-radius:22px;padding:26px 34px 32px;box-shadow:0 18px 30px -22px rgba(0,0,0,.45)}
 .tag .top{display:flex;align-items:baseline;gap:24px;padding-bottom:10px;border-bottom:2px solid var(--line)}
@@ -81,7 +81,7 @@ body.screen{overflow:hidden;height:100vh}
 .tag .ban{margin-left:auto;align-self:center;background:var(--soft);border-radius:999px;padding:4px 16px;font-size:22px;font-weight:900}
 .tag .prt{font-size:18px;font-weight:700;color:var(--muted);margin-top:8px}
 .tag .lab{margin-top:14px;font-size:24px;font-weight:700;color:var(--muted)}
-.tag .ch{position:relative;margin-top:16px;font-size:44px;font-weight:900;color:#D4489C;line-height:1.35;padding:6px 14px;border:3px dashed #F277C6;border-radius:14px;background:var(--pink-soft)}
+.tag .ch{position:relative;margin-top:16px;font-size:38px;font-weight:900;color:#D4489C;line-height:1.35;padding:6px 14px;border:3px dashed #F277C6;border-radius:14px;background:var(--pink-soft)}
 .tag .ch::after{content:"ここに書く";position:absolute;right:12px;top:-22px;background:#D4489C;color:#fff;font-size:20px;border-radius:999px;padding:2px 14px}
 .points{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:16px}
 .points li{display:flex;gap:14px;align-items:flex-start;font-size:27px;font-weight:900;line-height:1.45}
@@ -105,7 +105,22 @@ body.screen{overflow:hidden;height:100vh}
 .s-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:34px;color:var(--muted);font-weight:700}
 
 /* 下の段 */
-.s-foot{position:absolute;left:110px;width:950px;top:836px;height:184px;display:grid;grid-template-columns:1fr 350px;gap:20px}
+.s-foot{position:absolute;left:110px;width:930px;top:836px;height:184px;display:grid;grid-template-columns:1fr}
+/* みんなのリクエスト（届いた曲をすべて表示。入りきらないときは自動でスクロール） */
+.songs{align-self:stretch;min-height:0;background:#fff;border:2px solid var(--line);border-top:8px solid var(--y);border-radius:22px;padding:14px 20px 10px;display:flex;flex-direction:column}
+.sh{display:flex;align-items:center;gap:10px;font-size:26px;font-weight:900}
+.sh .note8{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;background:var(--y);font-size:20px}
+.scnt{margin-left:auto;font-size:18px;font-weight:900;background:#FFF5CF;color:#7a5d00;border-radius:999px;padding:2px 12px;white-space:nowrap}
+.sv{position:relative;flex:1;min-height:0;overflow:hidden;margin-top:8px;-webkit-mask-image:linear-gradient(transparent,#000 6%,#000 90%,transparent);mask-image:linear-gradient(transparent,#000 6%,#000 90%,transparent)}
+.slist{list-style:none;margin:0;padding:6px 0 0;display:flex;flex-direction:column;gap:2px}
+.slist li{display:flex;align-items:baseline;gap:12px;font-size:25px;font-weight:900;line-height:1.5;padding:3px 0;border-bottom:1px dashed var(--line)}
+.slist li .no{flex:none;min-width:40px;text-align:right;font-family:var(--num);font-size:18px;color:var(--muted)}
+.slist li .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slist li.played{color:#b0b0ab}
+.slist li.played .t::after{content:"♪済";margin-left:10px;font-size:15px;color:#fff;background:#cfcfcb;border-radius:999px;padding:1px 8px;vertical-align:3px}
+.slist li.fresh{color:var(--pink-ink)}
+.slist .none{font-size:21px;color:var(--muted);font-weight:700;line-height:1.6;border:0}
+
 .box{border:2px solid var(--line);border-radius:24px;background:#fff;padding:20px 24px;min-width:0;overflow:hidden}
 .qrbox{display:flex;align-items:center;gap:16px;padding:16px 18px 16px 16px;overflow:visible}
 .bubble{position:relative;flex:none;width:184px;background:var(--pink-soft);border:2px solid var(--p);border-radius:18px;padding:12px 10px;font-size:19px;font-weight:900;line-height:1.4;color:var(--pink-ink);text-align:center}
@@ -115,10 +130,10 @@ body.screen{overflow:hidden;height:100vh}
 .qr img,.qr canvas{width:146px!important;height:146px!important}
 .qr.ph{background:var(--soft);border:2px dashed #cfcfcb;line-height:1.4;font-size:18px;color:var(--muted);font-weight:700;text-align:center}
 .qrbox>div:last-child{min-width:0}
-.qrbox h3{margin:0;font-size:25px;font-weight:900;line-height:1.35}
+.qrbox h3{margin:0;font-size:34px;font-weight:900;line-height:1.35}
 .qrbox h3::before{content:"♪";display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;background:var(--y);font-size:21px;margin-bottom:6px}
 .qrbox h3::before{display:flex}
-.qrbox p{margin:8px 0 0;font-size:17px;color:var(--sub);font-weight:700;line-height:1.5}
+.qrbox p{margin:8px 0 0;font-size:22px;color:var(--sub);font-weight:700;line-height:1.5}
 .box .head{display:flex;align-items:center;gap:12px;font-size:22px;font-weight:900;color:var(--muted);letter-spacing:.08em}
 .box .head .dot{width:14px;height:14px;border-radius:50%}
 .notice{margin-top:10px;font-size:34px;font-weight:900;line-height:1.35;min-height:52px;transition:opacity .5s}
@@ -236,7 +251,10 @@ code{font-size:12px;background:var(--line);padding:1px 6px;border-radius:6px;ove
             <div class="lab">これからチャレンジしたいこと</div>
             <div class="ch" data-t="tagChallenge"></div>
           </div>
-          <ul class="points" id="tagPoints"></ul>
+          <div class="songs">
+            <div class="sh"><span class="note8">♪</span>みんなのリクエスト<span class="scnt" id="scount"></span></div>
+            <div class="sv" id="sview"><div id="smove"><ol class="slist" id="slist"></ol></div></div>
+          </div>
         </div>
       </div>
     </div>
@@ -251,10 +269,6 @@ code{font-size:12px;background:var(--line);padding:1px 6px;border-radius:6px;ove
       <div class="box qrbox">
         <div class="qr" id="qr"></div>
         <div><h3 data-t="qrTitle"></h3><p data-t="qrText"></p></div>
-      </div>
-      <div class="box music" id="music">
-        <div class="head"><span class="dot" style="background:var(--y)"></span>BGMリクエスト<span class="cnt" id="mcount"></span></div>
-        <ol id="mlist"></ol>
       </div>
     </div>
   </div>
@@ -279,7 +293,7 @@ code{font-size:12px;background:var(--line);padding:1px 6px;border-radius:6px;ove
       <div class="f"><span class="l">名札の書き方（見本）</span>
         <input type="text" data-k="tagName" aria-label="名前の見本">
         <input type="text" data-k="tagChallenge" aria-label="チャレンジしたいことの見本">
-        <textarea data-k="tagPoints" aria-label="名札の説明（1行に1つ）" style="min-height:80px"></textarea><small>下の欄は右側の説明（1行に1つ）</small></div>
+</div>
       <div class="f"><label for="k-seat">座席表の下の説明（1行に1つ。2行くらいまで）</label><textarea id="k-seat" data-k="seatPoints" style="min-height:80px"></textarea></div>
       <div class="row">
         <div class="f"><label for="k-qrTitle">QRの見出し</label><input type="text" id="k-qrTitle" data-k="qrTitle"></div>
@@ -325,7 +339,7 @@ code{font-size:12px;background:var(--line);padding:1px 6px;border-radius:6px;ove
     <div id="f-song" style="display:flex;flex-direction:column;gap:14px">
       <label class="lbl" for="in-song" style="font-size:17px;font-weight:900;color:var(--ink);margin:0">流してほしい曲は何ですか？</label>
       <input class="in" id="in-song" maxlength="40" placeholder="例：曲名、アーティスト名など">
-      <p class="note">開始までのBGMで流します。運営が確認してから流すので、流せない曲もあります。</p>
+      <p class="note">送った曲は、会場のスクリーンの「みんなのリクエスト」に出ます。その中から運営が選んで、開始までのBGMで流します。</p>
       <button type="button" class="btn" id="send-song">リクエストする</button>
       <p class="status" id="st-song" role="status"></p>
     </div>
@@ -350,13 +364,13 @@ code{font-size:12px;background:var(--line);padding:1px 6px;border-radius:6px;ove
     <section class="cardbox">
       <h2>BGMリクエスト</h2>
       <div id="login" hidden style="display:flex;flex-direction:column;gap:10px">
-        <p class="note">「流す」「見送り」を押すには、運営の合言葉（SQLで決めたパスワード）を入れてください。この端末に覚えておきます。</p>
+        <p class="note">「流した」「非表示」を押すには、運営の合言葉（SQLで決めたパスワード）を入れてください。この端末に覚えておきます。</p>
         <input class="in" id="lg-pass" type="password" autocomplete="current-password" placeholder="運営の合言葉">
         <button type="button" class="btn" id="lg-go">ログイン</button>
         <p class="status" id="st-lg" role="status"></p>
       </div>
       <p class="note" id="lg-who" hidden></p>
-      <p class="note">「流す」にした曲が、スクリーンの「次に流す曲」に出ます。曲はここから自動では流れません。運営のPC・機材で、会社で使ってよい音源から流してください。</p>
+      <p class="note">届いた曲は、すべてそのまま投影画面の「みんなのリクエスト」に出ます。流したら「流した」を押すと、画面で「済」になります。ふさわしくない曲は「非表示」で画面から消せます。曲はここから自動では流れません。</p>
       <div class="scroll"><table class="adm"><thead><tr><th>時刻</th><th>リクエスト</th><th>状態</th><th></th></tr></thead><tbody id="a-songs"></tbody></table></div>
     </section>
     <section class="cardbox" hidden>
@@ -391,7 +405,7 @@ const DEFAULTS = {
   tagPoints: "「これからチャレンジしたいこと」をひとこと書いてください\n仕事でもプライベートでも、なんでもOK",
   seatPoints: "名札に書いてある班番号の席へどうぞ\n荷物は会場サイドの荷物置き場へ",
   qrTitle: "流したい曲をリクエスト",
-  qrText: "運営が確認してから流します",
+  qrText: "送った曲は、上の「みんなのリクエスト」に出ます。その中から選んで流します",
   goCheckin: true,
   checkinUrl: "https://mgccommons.com/commons/connect/checkin.html?_reload=1796980112478",
   postUrl: "",
@@ -445,7 +459,7 @@ const DEFAULTS = {
     document.querySelectorAll("[data-t]").forEach(n => n.textContent = cfg[n.dataset.t] || "");
     renderPages();
     $("f-song").hidden = !cfg.music || tab !== "song"; $("closed").hidden = cfg.music || tab !== "song";
-    $("music").style.opacity = cfg.music ? "" : ".35";
+    songKey = "-"; 
     const ci = (cfg.checkinUrl || "").trim(); $("cilink").hidden = view !== "post" || !/^https?:\/\//.test(ci); $("cilink").href = ci;
     $("a-mode").textContent = cfg.approve ? "いまは「運営が確認してから流す」設定です。「流す」を押したひとことだけがスクリーンに出ます。" : "いまは「送られたらすぐ流す」設定です。ふさわしくないものは「非表示」にするとスクリーンから消えます。";
     const url = postUrl();
@@ -483,7 +497,7 @@ const DEFAULTS = {
   const lines = t => String(t || "").split("\n").map(x => x.trim()).filter(Boolean);
   function points(id, list){ $(id).replaceChildren(...list.map((t, i) => { const li = el("li", null, t); li.style.setProperty("--c", STEP_COLORS[i % 4]); return li; })); }
   function renderPages(){
-    points("tagPoints", lines(cfg.tagPoints)); points("seatPoints", lines(cfg.seatPoints));
+    points("seatPoints", lines(cfg.seatPoints));
     const room = $("room"); room.querySelectorAll(".tbl,.sen").forEach(x => x.remove());
     for (const [n, x, y] of SEATS) { const t = el("div", "tbl", n); t.style.left = x + "%"; t.style.top = y + "%"; room.append(t); }
     const sen = el("div", "sen", "先輩社員"); sen.style.left = SENPAI[0] + "%"; sen.style.top = SENPAI[1] + "%"; room.append(sen);
@@ -558,17 +572,44 @@ const DEFAULTS = {
   requestAnimationFrame(frame);
 
   // ---------- BGM（投影） ----------
+  // 画面に出す曲：非表示・見送り以外すべて。新しい順
+  let songKey = "", scrollY = 0, scrollH = 0, scrollWait = 3;
   function renderMusic(){
-    const songs = items.filter(x => x.kind === "song");
-    const ok = songs.filter(x => x.status === "ok"), played = songs.filter(x => x.status === "played").slice(-2).reverse();
-    $("mcount").textContent = "受付 " + songs.length + "件";
-    const L = $("mlist"); L.replaceChildren();
-    if (!cfg.music) { L.append(el("li", "none", "いまは受付していません")); return; }
-    if (!ok.length && !played.length) { const p = el("div", "none", "聴きたい曲を、スマホから送ってください。運営が確認してから流します。"); L.append(p); return; }
-    const row = (x, i, cls, label) => { const li = el("li", cls); li.append(el("span", "no", label), document.createTextNode(x.text)); if (x.artist) li.append(el("span", null, x.artist)); return li; };
-    ok.slice(0, 2).forEach((x, i) => L.append(row(x, i, "", i === 0 ? "つぎ" : String(i + 1))));
-    played.slice(0, Math.max(0, 2 - Math.min(ok.length, 2))).forEach(x => L.append(row(x, 0, "played", "済")));
+    const all = items.filter(x => x.kind === "song");
+    const list = all.filter(x => !x.hidden && x.status !== "skip");
+    $("scount").textContent = list.length + "曲";
+    const key = list.map(x => x.id + x.status).join();
+    if (key === songKey) return;
+    const isNewer = list.length > (songKey ? songKey.split(",").length : 0);
+    songKey = key;
+    const L = $("slist"); L.replaceChildren();
+    $("smove").querySelectorAll(".slist.copy").forEach(x => x.remove());
+    if (!cfg.music) { L.append(el("li", "none", "いまは受付していません")); scrollH = 0; return; }
+    if (!list.length) { L.append(el("li", "none", "流したい曲を、スマホから送ってください（左下のQRコード）")); scrollH = 0; return; }
+    list.slice().reverse().forEach((x, i) => {
+      const li = el("li", x.status === "played" ? "played" : (i === 0 && isNewer && !firstLoad ? "fresh" : ""));
+      li.append(el("span", "no", String(list.length - i)), el("span", "t", x.text + (x.artist ? "／" + x.artist : "")));
+      L.append(li);
+    });
+    // 入りきらないときは、同じ一覧をもう1つつなげて上へゆっくり流し続ける
+    requestAnimationFrame(() => {
+      const view = $("sview").clientHeight, h = L.offsetHeight;
+      if (h > view) { const c = L.cloneNode(true); c.classList.add("copy"); c.removeAttribute("id"); c.style.paddingTop = "40px"; $("smove").append(c); scrollH = h + 40; }
+      else scrollH = 0;
+      if (isNewer) { scrollY = 0; scrollWait = 4; }
+      $("smove").style.transform = `translateY(${-scrollY}px)`;
+    });
   }
+  let sLast = 0;
+  function songScroll(t){
+    const dt = sLast ? Math.min((t - sLast) / 1000, .1) : 0; sLast = t;
+    if (view === "screen" && scrollH) {
+      if (scrollWait > 0) scrollWait -= dt;
+      else { scrollY += 28 * dt; if (scrollY >= scrollH) scrollY -= scrollH; $("smove").style.transform = `translateY(${-scrollY}px)`; }
+    } else if (!scrollH) { scrollY = 0; $("smove").style.transform = ""; }
+    requestAnimationFrame(songScroll);
+  }
+  requestAnimationFrame(songScroll);
 
   // ---------- 編集パネル ----------
   function openPanel(on){ $("panel").hidden = !on; if (on) { syncPanel(); $("k-title").focus(); } }
@@ -650,13 +691,13 @@ const DEFAULTS = {
     if (!t) return st("st-song", "流してほしい曲を書いてください。", true);
     if (!ready("st-song")) return;
     $("send-song").disabled = true;
-    try { await send("song", t.slice(0, 40), a.slice(0, 40)); $("in-song").value = ""; st("st-song", "リクエストしました！ 流れるかどうかは、スクリーンで確認できます。"); afterSend(); }
+    try { await send("song", t.slice(0, 40), a.slice(0, 40)); $("in-song").value = ""; st("st-song", "リクエストしました！ スクリーンの「みんなのリクエスト」に出ます。"); afterSend(); }
     catch (e) { st("st-song", "送れませんでした。少し待ってからもう一度押してください。", true); }
     finally { $("send-song").disabled = false; }
   });
 
   // ---------- 運営 ----------
-  const STL = { new: "未確認", ok: "流す", played: "流した", skip: "見送り" };
+  const STL = { new: "まだ", ok: "まだ", played: "流した", skip: "非表示" };
   const hhmm = x => { const t = x.at && x.at.toDate ? x.at.toDate() : x.at instanceof Date ? x.at : null; return t ? `${t.getHours()}:${String(t.getMinutes()).padStart(2, "0")}` : "…"; };
   async function change(x, patch){
     try { if (demo) { Object.assign(x, patch); render(); } else { const { data, error } = await db.rpc("wait_update", { p_pass: pass, p_id: x.id, p_status: patch.status ?? null, p_hidden: patch.hidden ?? null }); if (error || !data) throw error || new Error("denied"); await loadItems(); } }
@@ -665,14 +706,15 @@ const DEFAULTS = {
   function btn(label, fn){ const b = el("button", "ghost", label); b.type = "button"; b.addEventListener("click", fn); return b; }
   function renderAdmin(){
     const S = $("a-songs"); S.replaceChildren();
-    const order = { new: 0, ok: 1, played: 2, skip: 3 };
+    const order = { new: 0, ok: 0, played: 1, skip: 2 };
     for (const x of items.filter(x => x.kind === "song").sort((a, b) => order[a.status] - order[b.status])) {
       const tr = el("tr");
-      const tdS = el("td"); tdS.append(el("span", "st " + x.status, STL[x.status]));
+      const off = x.hidden || x.status === "skip";
+      if (off) tr.style.opacity = ".45";
+      const tdS = el("td"); tdS.append(el("span", "st " + (off ? "skip" : x.status === "played" ? "played" : "new"), off ? "非表示" : STL[x.status]));
       const tdB = el("td"); const bs = el("div", "btns");
-      if (x.status !== "ok") bs.append(btn("流す", () => change(x, { status: "ok" })));
-      if (x.status === "ok") bs.append(btn("流した", () => change(x, { status: "played" })));
-      if (x.status !== "skip") bs.append(btn("見送り", () => change(x, { status: "skip" })));
+      if (!off) bs.append(x.status === "played" ? btn("「流した」を取り消す", () => change(x, { status: "new" })) : btn("流した", () => change(x, { status: "played" })));
+      bs.append(off ? btn("表示に戻す", () => change(x, { status: "new", hidden: false })) : btn("非表示", () => change(x, { hidden: true })));
       if (demo || admin) tdB.append(bs);
       tr.append(el("td", null, hhmm(x)), el("td", null, x.text + (x.artist ? "（" + x.artist + "）" : "")), tdS, tdB); S.append(tr);
     }
@@ -707,7 +749,7 @@ const DEFAULTS = {
     demo = true; banner(msg); $("demotag").hidden = false; $("my-uid").textContent = "（デモモード）";
     const now = Date.now();
     const seed = SAMPLE_MSG.slice(0, 9).map((t, i) => ({ id: "s" + i, kind: "msg", text: t, artist: "", status: "new", hidden: false, at: new Date(now - (20 - i) * 60000) }));
-    const songs = [["G線上のアリア（バッハ）", "", "ok"], ["メイプル・リーフ・ラグ", "", "ok"], ["ジングル・ベル", "", "played"], ["（参加者がリクエストした曲）", "", "new"], ["きよしこの夜", "", "new"]]
+    const songs = [["ジングル・ベル", "", "played"], ["G線上のアリア（バッハ）", "", "new"], ["メイプル・リーフ・ラグ", "", "new"], ["きよしこの夜", "", "new"], ["（参加者がリクエストした曲）", "", "new"], ["威風堂々", "", "new"], ["カノン（パッヘルベル）", "", "new"], ["トルコ行進曲", "", "new"], ["白鳥の湖", "", "new"], ["ラデツキー行進曲", "", "new"]]
       .map(([t, a, s], i) => ({ id: "m" + i, kind: "song", text: t, artist: a, status: s, hidden: false, at: new Date(now - (12 - i) * 60000) }));
     onItems([...seed, ...songs]);
     // 動きが見えるように、ときどきダミーのひとことが届く
