@@ -72,7 +72,13 @@ body.screen{overflow:hidden;height:100vh}
 .step .tx{font-size:27px;font-weight:900;line-height:1.4}
 .step .sm{font-size:21px;font-weight:700;color:var(--muted);line-height:1.45;margin-top:4px}
 /* ページ2：名札の書き方 */
-.tagwrap{position:absolute;left:110px;right:30px;top:62px;bottom:22px;display:grid;grid-template-columns:470px 1fr;gap:26px;align-items:center}
+.tagwrap{position:absolute;left:110px;right:30px;top:34px;bottom:30px;display:grid;grid-template-columns:480px 1fr;gap:24px;align-items:stretch}
+.tagpanel{background:#fff;border:2px solid var(--line);border-top:8px solid var(--p);border-radius:22px;padding:14px 22px 18px;display:flex;flex-direction:column;gap:10px;min-height:0}
+.tagpanel .pdot{width:16px;height:16px;border-radius:50%;background:var(--p)}
+.tagpanel .tag{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;box-shadow:none;border-width:3px;padding:14px 24px 18px}
+.tagpanel .tag .nm{font-size:40px}
+.tagpanel .tag .lab{margin-top:10px;font-size:21px}
+.tagpanel .tag .ch{margin-top:18px;font-size:32px;white-space:nowrap}
 .tagwrap .points li{font-size:26px}
 .tag{background:#fff;border:3px solid var(--ink);border-radius:22px;padding:26px 34px 32px;box-shadow:0 18px 30px -22px rgba(0,0,0,.45)}
 .tag .top{display:flex;align-items:baseline;gap:24px;padding-bottom:10px;border-bottom:2px solid var(--line)}
@@ -94,7 +100,7 @@ body.screen{overflow:hidden;height:100vh}
 .room .front{position:absolute;left:0;right:0;top:14px;text-align:center;font-size:21px;font-weight:900;color:var(--muted)}
 .room .front::before{content:"";display:block;margin:0 auto 4px;width:300px;height:6px;border-radius:3px;background:var(--ink)}
 .tbl{position:absolute;width:72px;height:72px;margin:-36px 0 0 -36px;border-radius:50%;background:#fff;border:3px solid #dcdcd8;display:flex;align-items:center;justify-content:center;font-family:var(--num);font-weight:900;font-size:32px}
-.sen{position:absolute;width:160px;height:90px;margin:-45px 0 0 -80px;border-radius:50%;background:var(--pink-soft);border:3px solid var(--p);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;color:var(--pink-ink)}
+.sen{position:absolute;width:130px;height:84px;margin:-42px 0 0 -65px;border-radius:50%;background:var(--pink-soft);border:3px solid var(--p);display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:900;color:var(--pink-ink)}
 .seat .points{margin-top:16px;gap:8px}
 .seat .points li{font-size:25px}
 .seat .points li::before{margin-top:12px}
@@ -238,7 +244,7 @@ code{font-size:12px;background:var(--line);padding:1px 6px;border-radius:6px;ove
       </div>
     </div>
 
-    <div class="chips" id="chips" style="top:342px"></div>
+    <div class="chips" id="chips" style="top:342px" hidden></div>
     <div class="s-band" id="band">
       <svg class="course" viewBox="0 0 1920 372" preserveAspectRatio="none" aria-hidden="true">
         <path d="M-20 300 C 300 220, 520 360, 860 270 S 1400 120, 1940 210" fill="none" stroke="#E2E2DE" stroke-width="4" stroke-dasharray="2 14" stroke-linecap="round"/>
@@ -246,10 +252,13 @@ code{font-size:12px;background:var(--line);padding:1px 6px;border-radius:6px;ove
       </svg>
       <div class="page" data-p="tag">
         <div class="tagwrap">
+          <div class="tagpanel">
+          <div class="sh"><span class="pdot"></span>名札の書き方</div>
           <div class="tag">
             <div class="top"><span class="nm" data-t="tagName"></span></div>
             <div class="lab">これからチャレンジしたいこと</div>
             <div class="ch" data-t="tagChallenge"></div>
+          </div>
           </div>
           <div class="songs">
             <div class="sh"><span class="note8">♪</span>みんなのリクエスト<span class="scnt" id="scount"></span></div>
@@ -490,9 +499,9 @@ const DEFAULTS = {
   // ---------- 切り替わるページ ----------
   const PAGES = [["pTag", "tag", "名札の書き方", "#F277C6"]];
   const STEP_COLORS = ["#41B6E6", "#F277C6", "#6CC24A", "#FED141"];
-  // 座席表の班の位置（左から・上からの割合 %）。投影スライド2枚目と同じ並び
-  const SEATS = [["1", 28, 34], ["2", 47, 34], ["3", 66, 34], ["4", 18.5, 58], ["5", 37.5, 58], ["6", 56.5, 58], ["7", 28, 82], ["8", 47, 82]];
-  const SENPAI = [85, 40];
+  // 座席表の班の位置（左から・上からの割合 %）。前に①②、真ん中に③④⑤、後ろに⑥⑦⑧（左右対称）
+  const SEATS = [["1", 41, 34], ["2", 59, 34], ["3", 32, 58], ["4", 50, 58], ["5", 68, 58], ["6", 32, 82], ["7", 50, 82], ["8", 68, 82]];
+  const SENPAI = [87, 34];
   let pageI = 0, pageT = null, curPage = "";
   const lines = t => String(t || "").split("\n").map(x => x.trim()).filter(Boolean);
   function points(id, list){ $(id).replaceChildren(...list.map((t, i) => { const li = el("li", null, t); li.style.setProperty("--c", STEP_COLORS[i % 4]); return li; })); }
