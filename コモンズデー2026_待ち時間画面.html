@@ -1,0 +1,771 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>コモンズデー2026 待ち時間画面</title>
+<!--
+  コモンズデー2026 待ち時間画面（1ファイル）
+  画面（URLの末尾 # で切り替え）
+    #screen … 投影用。受付〜開始までスクリーンに映す。右上の歯車（または E キー）で文言を直せる。F キーで全画面
+    #post   … 参加者のスマホ。「ひとこと」と「BGMリクエスト」を送る。名前は入らない
+    #admin  … 運営用。ひとことの非表示と、BGMリクエストの確認（流す／流した／見送り）
+  文言（タイトル・お題・お知らせ・開始時刻など）は、HTMLを開いて直す必要はありません。投影画面の歯車から直せます。
+  Supabaseの設定（SUPABASE_URL・SUPABASE_KEY）が入っていないときは「デモモード」で動きます（ダミーのリクエストを表示。投稿はその端末の中だけ）。
+  データベースの準備は同じフォルダの「待ち時間画面_supabase.sql」をSupabaseのSQL Editorで1回実行します。
+  手順は同じフォルダの「待ち時間画面_セットアップ手順.md」。
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@700;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap">
+<style>
+:root{
+  --y:#FED141; --p:#F277C6; --g:#6CC24A; --b:#41B6E6;
+  --ink:#2C2C2C; --sub:#444444; --muted:#767676; --line:#E6E6E3; --soft:#F7F7F5;
+  --pink-ink:#B23C74; --pink-soft:#FDEAF6;
+  --font:"Noto Sans JP","Yu Gothic","YuGothic","Hiragino Sans","Meiryo",sans-serif;
+  --num:"Lato","Noto Sans JP",sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:#fff;color:var(--ink);font-family:var(--font)}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+.bars{display:flex;gap:6px}
+.bars i{display:block;width:44px;height:7px;border-radius:2px}
+.bars i:nth-child(1){background:var(--y)} .bars i:nth-child(2){background:var(--p)} .bars i:nth-child(3){background:var(--g)} .bars i:nth-child(4){background:var(--b)}
+
+/* ================= 投影用（1920×1080で作り、画面に合わせて拡大縮小） ================= */
+body.screen{overflow:hidden;height:100vh}
+#v-screen{position:fixed;inset:0;background:#fff}
+.stage{word-break:auto-phrase;line-break:strict;position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:#fff;overflow:hidden}
+.s-head{position:absolute;left:110px;top:84px;right:110px;display:flex;justify-content:space-between;align-items:flex-start}
+.s-eyebrow{margin-top:26px;font-family:var(--num);font-weight:900;letter-spacing:.24em;color:var(--muted);font-size:28px}
+.s-title{margin:10px 0 0;font-size:72px;font-weight:900;letter-spacing:.02em;line-height:1.2;max-width:1180px}
+.s-sub{margin:18px 0 0;font-size:32px;color:var(--muted);font-weight:500}
+.s-time{border-left:2px solid var(--line);padding:6px 0 6px 56px;min-width:420px}
+.s-date{font-family:var(--num);font-weight:900;font-size:34px;color:var(--muted);letter-spacing:.06em}
+.s-start{font-family:var(--num);font-weight:900;font-size:104px;line-height:1.05;margin-top:4px}
+.s-start small{font-family:var(--font);font-size:44px;font-weight:900;margin-left:14px}
+.s-count{margin-top:14px;display:inline-flex;align-items:baseline;gap:10px;background:var(--pink-soft);color:var(--pink-ink);border-radius:999px;padding:8px 26px;font-weight:900;font-size:30px}
+.s-count b{font-family:var(--num);font-size:46px}
+
+/* 流れる投稿の帯 */
+.s-band{position:absolute;left:0;width:1070px;top:372px;height:440px;background:var(--soft);overflow:hidden}
+.s-band svg.course{position:absolute;inset:0;width:100%;height:100%}
+/* 切り替わるページの見出し（いまのページが黒、下に残り時間の線） */
+.chips{position:absolute;left:110px;display:flex;gap:12px;z-index:3}
+.chip{position:relative;overflow:hidden;display:flex;align-items:center;gap:10px;background:#fff;border:2px solid var(--line);border-radius:999px;padding:8px 26px 8px 12px;font-size:24px;font-weight:900;color:#a3a3a0;box-shadow:0 6px 16px -10px rgba(0,0,0,.25)}
+.chip .n{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--num);font-size:20px;color:#fff;background:#cfcfcb}
+.chip.on{color:var(--ink);border-color:var(--ink)}
+.chip.on .n{background:var(--c)}
+.chip .bar{position:absolute;left:0;bottom:0;height:4px;width:0;background:var(--c)}
+.chip.on .bar{animation:fill var(--dur,15s) linear forwards}
+@keyframes fill{to{width:100%}}
+.page{position:absolute;inset:0;opacity:0;transition:opacity .6s;pointer-events:none}
+.page.on{opacity:1}
+.lane{position:absolute;left:0;right:0;height:96px}
+/* ページ1：受付のあとにやること */
+.steps{position:absolute;left:110px;right:30px;top:72px;bottom:28px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:20px}
+.step{position:relative;background:#fff;border-radius:22px;border:2px solid var(--line);padding:18px 22px;display:grid;grid-template-columns:60px 1fr;column-gap:18px;align-content:center}
+.step .num{grid-row:span 2;width:60px;height:60px;border-radius:50%;background:var(--c);color:#fff;font-family:var(--num);font-weight:900;font-size:32px;display:flex;align-items:center;justify-content:center}
+.step .tx{font-size:27px;font-weight:900;line-height:1.4}
+.step .sm{font-size:21px;font-weight:700;color:var(--muted);line-height:1.45;margin-top:4px}
+/* ページ2：名札の書き方 */
+.tagwrap{position:absolute;left:110px;right:30px;top:66px;bottom:22px;display:grid;grid-template-columns:520px 1fr;gap:34px;align-items:center}
+.tagwrap .points li{font-size:26px}
+.tag{background:#fff;border:3px solid var(--ink);border-radius:22px;padding:26px 34px 32px;box-shadow:0 18px 30px -22px rgba(0,0,0,.45)}
+.tag .top{display:flex;align-items:baseline;gap:24px;padding-bottom:10px;border-bottom:2px solid var(--line)}
+.tag .dept{font-family:var(--num);font-size:34px;font-weight:900}
+.tag .nm{font-size:50px;font-weight:900;letter-spacing:.08em}
+.tag .ban{margin-left:auto;align-self:center;background:var(--soft);border-radius:999px;padding:4px 16px;font-size:22px;font-weight:900}
+.tag .prt{font-size:18px;font-weight:700;color:var(--muted);margin-top:8px}
+.tag .lab{margin-top:14px;font-size:24px;font-weight:700;color:var(--muted)}
+.tag .ch{position:relative;margin-top:16px;font-size:44px;font-weight:900;color:#D4489C;line-height:1.35;padding:6px 14px;border:3px dashed #F277C6;border-radius:14px;background:var(--pink-soft)}
+.tag .ch::after{content:"ここに書く";position:absolute;right:12px;top:-22px;background:#D4489C;color:#fff;font-size:20px;border-radius:999px;padding:2px 14px}
+.points{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:16px}
+.points li{display:flex;gap:14px;align-items:flex-start;font-size:27px;font-weight:900;line-height:1.45}
+.points li::before{content:"";flex:none;width:14px;height:14px;margin-top:14px;border-radius:50%;background:var(--c,var(--b))}
+/* 座席表（右側にずっと出す） */
+.seat{position:absolute;left:1100px;right:80px;top:350px;bottom:60px;border:2px solid var(--line);border-radius:26px;background:#fff;padding:20px 26px 22px;display:flex;flex-direction:column}
+.seat .head{display:flex;align-items:center;gap:12px;font-size:30px;font-weight:900}
+.seat .head .dot{width:16px;height:16px;border-radius:50%;background:var(--g)}
+.room{position:relative;flex:1;margin-top:12px;background:var(--soft);border-radius:18px}
+.room .front{position:absolute;left:0;right:0;top:14px;text-align:center;font-size:21px;font-weight:900;color:var(--muted)}
+.room .front::before{content:"";display:block;margin:0 auto 4px;width:300px;height:6px;border-radius:3px;background:var(--ink)}
+.tbl{position:absolute;width:72px;height:72px;margin:-36px 0 0 -36px;border-radius:50%;background:#fff;border:3px solid #dcdcd8;display:flex;align-items:center;justify-content:center;font-family:var(--num);font-weight:900;font-size:32px}
+.sen{position:absolute;width:160px;height:90px;margin:-45px 0 0 -80px;border-radius:50%;background:var(--pink-soft);border:3px solid var(--p);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;color:var(--pink-ink)}
+.seat .points{margin-top:16px;gap:8px}
+.seat .points li{font-size:25px}
+.seat .points li::before{margin-top:12px}
+
+.card{position:absolute;left:0;top:0;height:96px;display:flex;align-items:center;gap:16px;padding:0 30px 0 18px;background:#fff;border-radius:22px;border:2px solid var(--line);box-shadow:0 10px 24px -16px rgba(0,0,0,.35);white-space:nowrap;font-size:32px;font-weight:700;will-change:transform}
+.card svg{flex:none;width:54px;height:64px}
+.card.new::after{content:"NEW";position:absolute;top:-16px;right:18px;background:var(--p);color:#fff;font-family:var(--num);font-weight:900;font-size:18px;letter-spacing:.1em;border-radius:999px;padding:2px 12px}
+.s-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:34px;color:var(--muted);font-weight:700}
+
+/* 下の段 */
+.s-foot{position:absolute;left:110px;width:950px;top:836px;height:184px;display:grid;grid-template-columns:1fr 350px;gap:20px}
+.box{border:2px solid var(--line);border-radius:24px;background:#fff;padding:20px 24px;min-width:0;overflow:hidden}
+.qrbox{display:flex;align-items:center;gap:16px;padding:16px 18px 16px 16px;overflow:visible}
+.bubble{position:relative;flex:none;width:184px;background:var(--pink-soft);border:2px solid var(--p);border-radius:18px;padding:12px 10px;font-size:19px;font-weight:900;line-height:1.4;color:var(--pink-ink);text-align:center}
+.bubble small{display:block;margin-top:6px;font-size:13px;line-height:1.4;font-weight:700}
+.bubble::after{content:"";position:absolute;right:-13px;top:50%;width:20px;height:20px;background:var(--pink-soft);border-right:2px solid var(--p);border-top:2px solid var(--p);transform:translateY(-50%) rotate(45deg)}
+.qr{width:146px;height:146px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:12px;background:#fff;line-height:0}
+.qr img,.qr canvas{width:146px!important;height:146px!important}
+.qr.ph{background:var(--soft);border:2px dashed #cfcfcb;line-height:1.4;font-size:18px;color:var(--muted);font-weight:700;text-align:center}
+.qrbox>div:last-child{min-width:0}
+.qrbox h3{margin:0;font-size:25px;font-weight:900;line-height:1.35}
+.qrbox h3::before{content:"♪";display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;background:var(--y);font-size:21px;margin-bottom:6px}
+.qrbox h3::before{display:flex}
+.qrbox p{margin:8px 0 0;font-size:17px;color:var(--sub);font-weight:700;line-height:1.5}
+.box .head{display:flex;align-items:center;gap:12px;font-size:22px;font-weight:900;color:var(--muted);letter-spacing:.08em}
+.box .head .dot{width:14px;height:14px;border-radius:50%}
+.notice{margin-top:10px;font-size:34px;font-weight:900;line-height:1.35;min-height:52px;transition:opacity .5s}
+.dots{display:flex;gap:8px;margin-top:12px}
+.dots i{width:12px;height:12px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--ink)}
+.music ol{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.music li{display:flex;align-items:baseline;gap:10px;font-size:24px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.music li span{font-size:17px;color:var(--muted);font-weight:700;overflow:hidden;text-overflow:ellipsis}
+.music li .no{flex:none;font-family:var(--num);font-size:20px;color:#fff;background:var(--ink);border-radius:999px;padding:0 10px}
+.music li.played{color:#b5b5b1}
+.music li.played .no{background:#cfcfcb}
+.music .none{font-size:20px;color:var(--muted);font-weight:700;margin-top:14px;line-height:1.5}
+.music .cnt{margin-left:auto;white-space:nowrap;font-size:17px;letter-spacing:0;background:#FFF5CF;color:#7a5d00;border-radius:999px;padding:2px 14px}
+
+/* 編集パネル（拡大縮小しない） */
+.tools{position:fixed;top:14px;right:14px;display:flex;gap:8px;z-index:20;opacity:.12;transition:opacity .3s}
+.tools:hover,body.moving .tools{opacity:1}
+.tools button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 4px 10px -6px rgba(0,0,0,.3)}
+.demo-tag{position:fixed;left:14px;bottom:12px;z-index:20;font-size:13px;font-weight:700;color:var(--muted);background:#fff;border:1.5px dashed #cfcfcb;border-radius:999px;padding:4px 12px}
+.panel{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);background:#fff;z-index:30;box-shadow:-20px 0 40px -20px rgba(0,0,0,.35);display:flex;flex-direction:column}
+.panel header{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--line)}
+.panel header h2{margin:0;font-size:18px;font-weight:900}
+.panel .body{flex:1;overflow:auto;padding:16px 20px 30px;display:flex;flex-direction:column;gap:16px}
+.f{display:flex;flex-direction:column;gap:6px}
+.f label,.f .l{font-size:13px;font-weight:700;color:var(--sub)}
+.f small{font-size:12px;color:var(--muted);line-height:1.5}
+.f input[type=text],.f input[type=time],.f textarea,.f select{border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;font-size:15px;background:#fff;width:100%}
+.f textarea{min-height:110px;resize:vertical;line-height:1.6}
+.row{display:flex;gap:10px}
+.row>*{flex:1}
+.chk{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700}
+.chk input{width:20px;height:20px}
+.pstate{font-size:12.5px;line-height:1.6;color:var(--muted);background:var(--soft);border-radius:10px;padding:10px 12px}
+.pstate b{color:var(--pink-ink)}
+
+/* ================= スマホ・運営 ================= */
+body.phone{background:var(--soft);min-height:100vh}
+.ph-head .bars i{width:30px;height:6px}
+nav.views a{white-space:nowrap}
+.wrap{max-width:560px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16px 48px;display:flex;flex-direction:column;gap:16px}
+body.wide .wrap{max-width:1100px}
+.ph-head .eyebrow{font-family:var(--num);font-weight:900;letter-spacing:.2em;color:var(--muted);font-size:12px;margin-top:12px}
+.ph-head h1{margin:4px 0 0;font-size:24px;font-weight:900;line-height:1.35}
+.ph-head p{margin:6px 0 0;color:var(--muted);font-size:14px}
+.cardbox{background:#fff;border-radius:20px;padding:18px;border:1.5px solid var(--line);display:flex;flex-direction:column;gap:14px}
+.cardbox h2{margin:0;font-size:17px;font-weight:900}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--line);padding:4px;border-radius:999px}
+.tabs button{border:0;background:transparent;border-radius:999px;padding:10px;font-weight:700;cursor:pointer;color:var(--muted);font-size:15px}
+.tabs button[aria-selected=true]{background:#fff;color:var(--ink);box-shadow:0 2px 6px -2px rgba(0,0,0,.25)}
+.msgline{display:flex;gap:10px;align-items:center;background:var(--soft);border-radius:14px;padding:10px 14px;font-weight:900}
+.msgline svg{width:30px;height:36px;flex:none}
+.in{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;font-size:16px;width:100%;background:#fff}
+textarea.in{min-height:90px;resize:vertical;line-height:1.6}
+.counter{font-size:12px;color:var(--muted);text-align:right;margin-top:-8px}
+.btn{border:0;border-radius:999px;padding:14px 18px;font-weight:900;font-size:16px;cursor:pointer;background:var(--ink);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.ghost{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font-weight:700;font-size:13px;cursor:pointer}
+.status{margin:0;min-height:1.4em;font-size:14px;font-weight:700;color:#3d8a22}
+.status.err{color:#c0392b}
+.note{font-size:12.5px;color:var(--muted);line-height:1.6;margin:0}
+.lbl{font-size:13px;font-weight:700;color:var(--sub);margin-bottom:-8px}
+nav.views{display:flex;gap:6px;flex-wrap:nowrap}
+nav.views a{font-size:12px;font-weight:700;color:var(--muted);text-decoration:none;padding:4px 12px;border-radius:999px;background:#fff;border:1.5px solid var(--line)}
+nav.views a[aria-current=page]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.cilink{display:block;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:14px 16px;font-size:14px;font-weight:700;color:var(--ink);text-decoration:none;line-height:1.5}
+.cilink b{color:#2f8a1f}
+.go{position:fixed;inset:0;z-index:50;background:rgba(44,44,44,.45);display:flex;align-items:flex-end;justify-content:center;padding:16px}
+.go-card{width:min(520px,100%);background:#fff;border-radius:24px;padding:22px 20px 18px;display:flex;flex-direction:column;gap:10px;text-align:center;box-shadow:0 20px 40px -20px rgba(0,0,0,.5)}
+.go-card svg{width:44px;height:52px;margin:0 auto}
+.go-card h2{margin:0;font-size:20px;font-weight:900}
+.go-card p{margin:0;font-size:14.5px;line-height:1.7;color:var(--sub)}
+.go-card .go-count{font-weight:900;color:var(--pink-ink)}
+.go-card .btn{text-decoration:none;background:#2f8a1f}
+.banner{background:#fff;border:2px dashed var(--p);border-radius:14px;padding:10px 14px;font-size:13px;margin:0}
+table.adm{border-collapse:collapse;width:100%;font-size:14px}
+table.adm td,table.adm th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:middle}
+table.adm th{font-size:12px;color:var(--muted)}
+.st{display:inline-block;border-radius:999px;padding:1px 10px;font-size:12px;font-weight:700;background:var(--line)}
+.st.ok{background:#E3F4DA;color:#2f6e17} .st.played{background:#E7F5FC;color:#1b6f93} .st.skip{background:#f3e3e3;color:#8b2f2f} .st.new{background:#FFF5CF;color:#7a5d00}
+.btns{display:flex;gap:6px;flex-wrap:wrap}
+.scroll{overflow-x:auto}
+code{font-size:12px;background:var(--line);padding:1px 6px;border-radius:6px;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+
+<!-- ======================== 投影用 ======================== -->
+<div id="v-screen" hidden>
+  <div class="stage" id="stage">
+    <div class="s-head">
+      <div>
+        <div class="bars"><i></i><i></i><i></i><i></i></div>
+        <div class="s-eyebrow">COMMONS DAY 2026</div>
+        <h1 class="s-title" data-t="title"></h1>
+        <p class="s-sub" data-t="sub"></p>
+      </div>
+      <div class="s-time">
+        <div class="s-date" data-t="date"></div>
+        <div class="s-start"><span data-t="start"></span><small>開始</small></div>
+        <div class="s-count" id="count" hidden></div>
+      </div>
+    </div>
+
+    <div class="chips" id="chips" style="top:342px"></div>
+    <div class="s-band" id="band">
+      <svg class="course" viewBox="0 0 1920 372" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M-20 300 C 300 220, 520 360, 860 270 S 1400 120, 1940 210" fill="none" stroke="#E2E2DE" stroke-width="4" stroke-dasharray="2 14" stroke-linecap="round"/>
+        <path d="M-20 90 C 260 150, 600 40, 960 110 S 1560 190, 1940 70" fill="none" stroke="#E9E9E5" stroke-width="3" stroke-dasharray="2 12" stroke-linecap="round"/>
+      </svg>
+      <div class="page" data-p="tag">
+        <div class="tagwrap">
+          <div class="tag">
+            <div class="top"><span class="nm" data-t="tagName"></span></div>
+            <div class="lab">これからチャレンジしたいこと</div>
+            <div class="ch" data-t="tagChallenge"></div>
+          </div>
+          <ul class="points" id="tagPoints"></ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="seat">
+      <div class="head"><span class="dot"></span>座席表</div>
+      <div class="room" id="room"><div class="front">前方（モニター）</div></div>
+      <ul class="points" id="seatPoints"></ul>
+    </div>
+
+    <div class="s-foot">
+      <div class="box qrbox">
+        <div class="qr" id="qr"></div>
+        <div><h3 data-t="qrTitle"></h3><p data-t="qrText"></p></div>
+      </div>
+      <div class="box music" id="music">
+        <div class="head"><span class="dot" style="background:var(--y)"></span>BGMリクエスト<span class="cnt" id="mcount"></span></div>
+        <ol id="mlist"></ol>
+      </div>
+    </div>
+  </div>
+
+  <div class="tools">
+    <button type="button" id="b-edit">⚙ 文言を直す（E）</button>
+    <button type="button" id="b-full">全画面（F）</button>
+  </div>
+  <div class="demo-tag" id="demotag" hidden>デモモード（ダミー投稿）</div>
+
+  <aside class="panel" id="panel" hidden aria-label="画面の文言を直す">
+    <header><h2>画面の文言を直す</h2><button type="button" class="ghost" id="p-close">閉じる</button></header>
+    <div class="body">
+      <p class="pstate" id="p-state"></p>
+      <div class="f"><label for="k-title">タイトル</label><input type="text" id="k-title" data-k="title"></div>
+      <div class="f"><label for="k-sub">タイトルの下の一文</label><input type="text" id="k-sub" data-k="sub"></div>
+      <div class="row">
+        <div class="f"><label for="k-date">日付の表示</label><input type="text" id="k-date" data-k="date"></div>
+        <div class="f"><label for="k-start">開始時刻</label><input type="time" id="k-start" data-k="start"></div>
+      </div>
+      <label class="chk"><input type="checkbox" data-k="countdown">「あと○分」を表示する</label>
+      <div class="f"><span class="l">名札の書き方（見本）</span>
+        <input type="text" data-k="tagName" aria-label="名前の見本">
+        <input type="text" data-k="tagChallenge" aria-label="チャレンジしたいことの見本">
+        <textarea data-k="tagPoints" aria-label="名札の説明（1行に1つ）" style="min-height:80px"></textarea><small>下の欄は右側の説明（1行に1つ）</small></div>
+      <div class="f"><label for="k-seat">座席表の下の説明（1行に1つ。2行くらいまで）</label><textarea id="k-seat" data-k="seatPoints" style="min-height:80px"></textarea></div>
+      <div class="row">
+        <div class="f"><label for="k-qrTitle">QRの見出し</label><input type="text" id="k-qrTitle" data-k="qrTitle"></div>
+      </div>
+      <div class="f"><label for="k-qrText">QRの説明</label><input type="text" id="k-qrText" data-k="qrText"></div>
+      <div class="f"><label for="k-url">投稿ページのURL（QRになります）</label><input type="text" id="k-url" data-k="postUrl" placeholder="空欄なら、このページのURLから自動で作ります"><small>GitHub Pagesで公開したURLの末尾に #post を付けたもの。</small></div>
+      <label class="chk"><input type="checkbox" data-k="goCheckin">送ったあと、MGCコモンズのチェックインページへ案内する</label>
+      <div class="f"><label for="k-checkin">チェックインページのURL</label><input type="text" id="k-checkin" data-k="checkinUrl"></div>
+      <label class="chk"><input type="checkbox" data-k="music">BGMリクエストを受け付ける</label>
+      <div class="row">
+        <button type="button" class="ghost" id="p-reset">最初の文言に戻す</button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- ======================== スマホ・運営 ======================== -->
+<div class="wrap" id="v-phone" hidden>
+  <div class="ph-head">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <div class="bars"><i></i><i></i><i></i><i></i></div>
+      <nav class="views" aria-label="画面の切り替え"><a href="#screen" data-v="screen">投影</a><a href="#post" data-v="post">スマホ</a><a href="#admin" data-v="admin">運営</a></nav>
+    </div>
+    <div class="eyebrow">COMMONS DAY 2026</div>
+    <h1 id="ph-title">流してほしい曲のリクエスト</h1>
+    <p id="ph-sub">名前は出ません。</p>
+  </div>
+  <p class="banner" id="banner" hidden></p>
+
+  <!-- 投稿 -->
+  <section class="cardbox" id="v-post" hidden>
+    <div class="tabs" role="tablist" aria-label="送るもの" hidden>
+      <button type="button" role="tab" id="t-song" aria-selected="true">BGMリクエスト</button>
+      <button type="button" role="tab" id="t-msg" aria-selected="false">ひとこと</button>
+    </div>
+    <div id="f-msg" hidden style="display:flex;flex-direction:column;gap:14px">
+      <div class="msgline"><span id="flag-sm"></span><span>ひとことを送ると、スクリーンに流れます</span></div>
+      <textarea class="in" id="in-msg" maxlength="40" placeholder="例：今日はよろしくお願いします！"></textarea>
+      <div class="counter" id="c-msg">0 / 40</div>
+      <button type="button" class="btn" id="send-msg">スクリーンに送る</button>
+      <p class="status" id="st-msg" role="status"></p>
+    </div>
+    <div id="f-song" style="display:flex;flex-direction:column;gap:14px">
+      <label class="lbl" for="in-song" style="font-size:17px;font-weight:900;color:var(--ink);margin:0">流してほしい曲は何ですか？</label>
+      <input class="in" id="in-song" maxlength="40" placeholder="例：曲名、アーティスト名など">
+      <p class="note">開始までのBGMで流します。運営が確認してから流すので、流せない曲もあります。</p>
+      <button type="button" class="btn" id="send-song">リクエストする</button>
+      <p class="status" id="st-song" role="status"></p>
+    </div>
+    <p class="note" id="closed" hidden>いまはBGMリクエストを受け付けていません。</p>
+  </section>
+  <a class="cilink" id="cilink" hidden>MGCコモンズに<b>チェックイン</b>して、いま施設にいる人をのぞいてみる →</a>
+
+  <div class="go" id="go" hidden role="dialog" aria-modal="true" aria-labelledby="go-h">
+    <div class="go-card">
+      <span id="flag-go"></span>
+      <h2 id="go-h">送りました！ ありがとう</h2>
+      <p>このあと、<b>MGCコモンズのチェックイン</b>のページに移ります。</p>
+      <p>チェックインすると、いまコモンズにいる人がわかります。今日はじめて話した人も、来ているかも？ せっかくなので、あなたもチェックインしておきましょう。</p>
+      <p class="go-count" id="go-count"></p>
+      <a class="btn" id="go-now">チェックインページへ</a>
+      <button type="button" class="ghost" id="go-stay">あとで（このページに残る）</button>
+    </div>
+  </div>
+
+  <!-- 運営 -->
+  <div id="v-admin" hidden style="display:flex;flex-direction:column;gap:16px">
+    <section class="cardbox">
+      <h2>BGMリクエスト</h2>
+      <div id="login" hidden style="display:flex;flex-direction:column;gap:10px">
+        <p class="note">「流す」「見送り」を押すには、運営の合言葉（SQLで決めたパスワード）を入れてください。この端末に覚えておきます。</p>
+        <input class="in" id="lg-pass" type="password" autocomplete="current-password" placeholder="運営の合言葉">
+        <button type="button" class="btn" id="lg-go">ログイン</button>
+        <p class="status" id="st-lg" role="status"></p>
+      </div>
+      <p class="note" id="lg-who" hidden></p>
+      <p class="note">「流す」にした曲が、スクリーンの「次に流す曲」に出ます。曲はここから自動では流れません。運営のPC・機材で、会社で使ってよい音源から流してください。</p>
+      <div class="scroll"><table class="adm"><thead><tr><th>時刻</th><th>リクエスト</th><th>状態</th><th></th></tr></thead><tbody id="a-songs"></tbody></table></div>
+    </section>
+    <section class="cardbox" hidden>
+      <h2>ひとこと</h2>
+      <p class="note" id="a-mode"></p>
+      <div class="scroll"><table class="adm"><thead><tr><th>時刻</th><th>内容</th><th>状態</th><th></th></tr></thead><tbody id="a-msgs"></tbody></table></div>
+      <p class="note">この端末のID：<code id="my-uid">…</code></p>
+    </section>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+// ===================== ここを書き換える（最初の1回だけ） =====================
+// Supabaseの「Project Settings」→「API Keys」（または「Data API」）にある値を貼ります
+const SUPABASE_URL = "https://fuqmcpltahixfltfuwjf.supabase.co/rest/v1/";   // 例：https://xxxxxxxx.supabase.co
+const SUPABASE_KEY = "sb_publishable_1vjji2_op5zMsYBFtaqtQw_8TOpEWkA";   // Publishable key（sb_publishable_…）か anon key。公開してよい鍵です。secret / service_role は絶対に貼らない
+const EVENT_ID = "commonsday2026";   // 練習は "test" にすると本番と分けられる
+// 文言の初期値（ふだんは投影画面の歯車から直す）
+const DEFAULTS = {
+  title: "開始までお待ちください",
+  sub: "流したい曲を、スマホからリクエストできます（左下のQRコード）",
+  date: "12.16 WED",
+  start: "10:30",
+  countdown: true,
+  // 切り替えて見せるページ
+  pTag: true, pMsg: false,
+  interval: "15",
+  tagName: "三菱 太郎",
+  tagChallenge: "スカイダイビング！",
+  tagPoints: "「これからチャレンジしたいこと」をひとこと書いてください\n仕事でもプライベートでも、なんでもOK",
+  seatPoints: "名札に書いてある班番号の席へどうぞ\n荷物は会場サイドの荷物置き場へ",
+  qrTitle: "流したい曲をリクエスト",
+  qrText: "運営が確認してから流します",
+  goCheckin: true,
+  checkinUrl: "https://mgccommons.com/commons/connect/checkin.html?_reload=1796980112478",
+  postUrl: "",
+  music: true,
+  approve: false,
+  speed: "70"
+};
+// =========================================================================
+
+(async () => {
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const store = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch(e){} } };
+  const COLORS = ["#FED141", "#F277C6", "#6CC24A", "#41B6E6"];
+  const hash = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
+  const flag = color => `<svg viewBox="0 0 54 64" aria-hidden="true"><ellipse cx="22" cy="58" rx="14" ry="4" fill="#E6E6E3"/><rect x="20" y="6" width="3.5" height="52" rx="1.5" fill="#444"/><path d="M23.5 7 L50 16 L23.5 26 Z" fill="${color}"/><circle cx="36" cy="57" r="3.6" fill="#fff" stroke="#cfcfcb" stroke-width="1.2"/></svg>`;
+
+  let cfg = { ...DEFAULTS, ...JSON.parse(store.get("cd26-wait-cfg5") || "{}") };
+  let items = [], uid = null, live = null, demo = false, admin = false, firstLoad = true, db = null;
+  const fresh = [];   // あとから届いたひとこと（優先して流す）
+  const known = new Set();
+
+  // ---------- 画面の切り替え ----------
+  const VIEWS = ["screen", "post", "admin"];
+  let view = "post";
+  function route(){
+    view = (location.hash || "#post").slice(1); if (!VIEWS.includes(view)) view = "post";
+    $("v-screen").hidden = view !== "screen"; $("v-phone").hidden = view === "screen";
+    $("v-post").hidden = view !== "post"; $("v-admin").hidden = view !== "admin";
+    document.body.className = view === "screen" ? "screen" : "phone" + (view === "admin" ? " wide" : "");
+    $("ph-title").textContent = view === "admin" ? "運営用（待ち時間画面）" : "流してほしい曲のリクエスト";
+    $("ph-sub").textContent = view === "admin" ? "流してほしい曲のリクエストを確認できます。" : "名前は出ません。";
+    document.querySelectorAll("nav.views a").forEach(a => a.dataset.v === view ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+    fit(); applyCfg(); render();
+  }
+  addEventListener("hashchange", route);
+
+  // ---------- 投影：拡大縮小 ----------
+  function fit(){
+    if (view !== "screen") return;
+    const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+    $("stage").style.transform = `translate(${(innerWidth - 1920 * s) / 2}px,${(innerHeight - 1080 * s) / 2}px) scale(${s})`;
+  }
+  addEventListener("resize", fit);
+  let moveT; addEventListener("mousemove", () => { document.body.classList.add("moving"); clearTimeout(moveT); moveT = setTimeout(() => document.body.classList.remove("moving"), 2500); });
+
+  // ---------- 文言の反映 ----------
+  let qrFor = null;
+  function postUrl(){ return cfg.postUrl.trim() || (location.protocol.startsWith("http") ? location.href.split("#")[0] + "#post" : ""); }
+  function applyCfg(){
+    document.querySelectorAll("[data-t]").forEach(n => n.textContent = cfg[n.dataset.t] || "");
+    renderPages();
+    $("f-song").hidden = !cfg.music || tab !== "song"; $("closed").hidden = cfg.music || tab !== "song";
+    $("music").style.opacity = cfg.music ? "" : ".35";
+    const ci = (cfg.checkinUrl || "").trim(); $("cilink").hidden = view !== "post" || !/^https?:\/\//.test(ci); $("cilink").href = ci;
+    $("a-mode").textContent = cfg.approve ? "いまは「運営が確認してから流す」設定です。「流す」を押したひとことだけがスクリーンに出ます。" : "いまは「送られたらすぐ流す」設定です。ふさわしくないものは「非表示」にするとスクリーンから消えます。";
+    const url = postUrl();
+    if (url !== qrFor) {
+      qrFor = url; const q = $("qr"); q.replaceChildren(); q.className = "qr";
+      if (url && typeof QRCode !== "undefined") new QRCode(q, { text: url, width: 300, height: 300, colorDark: "#2C2C2C" });
+      else { q.classList.add("ph"); q.textContent = "QRコード\n（公開すると表示）"; q.style.whiteSpace = "pre-line"; }
+    }
+    tick();
+    syncPanel();
+  }
+
+  // 開始までのカウントダウン
+  function tick(){
+    const c = $("count");
+    const m = /^(\d{1,2}):(\d{2})$/.exec(cfg.start || "");
+    if (!cfg.countdown || !m) { c.hidden = true; return; }
+    const t = new Date(); t.setHours(+m[1], +m[2], 0, 0);
+    const min = Math.ceil((t - Date.now()) / 60000);
+    if (min > 180) { c.hidden = true; return; }
+    c.hidden = false;
+    if (min > 1) c.innerHTML = `開始まで あと <b>${min}</b> 分`;
+    else if (min >= -2) c.textContent = "まもなく始まります";
+    else c.hidden = true;
+  }
+  setInterval(tick, 15000);
+
+  // ---------- 切り替わるページ ----------
+  const PAGES = [["pTag", "tag", "名札の書き方", "#F277C6"]];
+  const STEP_COLORS = ["#41B6E6", "#F277C6", "#6CC24A", "#FED141"];
+  // 座席表の班の位置（左から・上からの割合 %）。投影スライド2枚目と同じ並び
+  const SEATS = [["1", 28, 34], ["2", 47, 34], ["3", 66, 34], ["4", 18.5, 58], ["5", 37.5, 58], ["6", 56.5, 58], ["7", 28, 82], ["8", 47, 82]];
+  const SENPAI = [85, 40];
+  let pageI = 0, pageT = null, curPage = "";
+  const lines = t => String(t || "").split("\n").map(x => x.trim()).filter(Boolean);
+  function points(id, list){ $(id).replaceChildren(...list.map((t, i) => { const li = el("li", null, t); li.style.setProperty("--c", STEP_COLORS[i % 4]); return li; })); }
+  function renderPages(){
+    points("tagPoints", lines(cfg.tagPoints)); points("seatPoints", lines(cfg.seatPoints));
+    const room = $("room"); room.querySelectorAll(".tbl,.sen").forEach(x => x.remove());
+    for (const [n, x, y] of SEATS) { const t = el("div", "tbl", n); t.style.left = x + "%"; t.style.top = y + "%"; room.append(t); }
+    const sen = el("div", "sen", "先輩社員"); sen.style.left = SENPAI[0] + "%"; sen.style.top = SENPAI[1] + "%"; room.append(sen);
+    const en = PAGES.filter(x => cfg[x[0]]).map(x => x[1]).join();
+    if (en !== curPage) { curPage = en; showPage(0); }
+  }
+  function showPage(i){
+    clearTimeout(pageT);
+    const en = PAGES.filter(x => cfg[x[0]]);
+    document.querySelectorAll(".page").forEach(p => p.classList.remove("on"));
+    $("chips").replaceChildren();
+    if (!en.length) return;
+    pageI = ((i % en.length) + en.length) % en.length;
+    const sec = +cfg.interval || 15;
+    document.querySelector(`.page[data-p="${en[pageI][1]}"]`).classList.add("on");
+    en.forEach(([, key, label, color], k) => {
+      const c = el("button", "chip" + (k === pageI ? " on" : "")); c.type = "button";
+      c.style.setProperty("--c", color); c.style.setProperty("--dur", sec + "s");
+      if (en.length > 1) c.append(el("span", "n", String(k + 1)), document.createTextNode(label), el("span", "bar"));
+      else { c.style.paddingLeft = "26px"; c.append(document.createTextNode(label)); }
+      c.addEventListener("click", () => showPage(k));
+      $("chips").append(c);
+    });
+    if (en.length > 1) pageT = setTimeout(() => showPage(pageI + 1), sec * 1000);
+  }
+  // 間隔を変えたときも、すぐに反映
+  document.addEventListener("change", e => { if (e.target.dataset && e.target.dataset.k === "interval") showPage(pageI); });
+
+  // ---------- 流れる投稿 ----------
+  const lanes = [...document.querySelectorAll(".lane")].map((node, i) => ({ node, cards: [], wait: i * 2.2 }));
+  let cursor = 0, lastT = 0; const BAND_W = 1070;
+  const shown = () => items.filter(x => x.kind === "msg" && !x.hidden && (cfg.approve ? x.status === "ok" : x.status !== "skip"));
+  function nextItem(){
+    const list = shown(); if (!list.length) return null;
+    const onScreen = new Set(lanes.flatMap(l => l.cards.map(c => c.id)));
+    while (fresh.length) { const id = fresh.shift(); const it = list.find(x => x.id === id); if (it && !onScreen.has(id)) return { it, isNew: true }; }
+    for (let k = 0; k < list.length; k++) {
+      const it = list[(cursor + k) % list.length];
+      if (!onScreen.has(it.id) || list.length <= 3) { cursor = (cursor + k + 1) % list.length; return { it, isNew: false }; }
+    }
+    return null;
+  }
+  function spawn(lane){
+    const n = nextItem(); if (!n) return false;
+    const c = el("div", "card" + (n.isNew ? " new" : ""));
+    c.innerHTML = flag(COLORS[hash(n.it.id) % 4]); c.append(document.createTextNode(n.it.text));
+    lane.node.append(c);
+    const card = { id: n.it.id, node: c, x: BAND_W, w: c.offsetWidth };
+    c.style.transform = `translateX(${card.x}px)`;
+    lane.cards.push(card); return true;
+  }
+  function frame(t){
+    const dt = lastT ? Math.min((t - lastT) / 1000, .1) : 0; lastT = t;
+    if (view === "screen") {
+      if (!warmed && shown().length) { warmed = true; for (let k = 0; k < 260; k++) step(.1); }
+      step(dt);
+    }
+    requestAnimationFrame(frame);
+  }
+  let warmed = false;
+  function step(dt){
+      const v = +cfg.speed || 70;
+      lanes.forEach((lane, i) => {
+        const sp = v * (1 + (i === 1 ? .18 : i === 2 ? -.1 : 0));
+        for (const c of lane.cards) { c.x -= sp * dt; c.node.style.transform = `translateX(${c.x}px)`; }
+        while (lane.cards.length && lane.cards[0].x + lane.cards[0].w < -20) lane.cards.shift().node.remove();
+        if (lane.wait > 0) { lane.wait -= dt; return; }
+        const last = lane.cards[lane.cards.length - 1];
+        if (!last || last.x + last.w < BAND_W - 70) { if (!spawn(lane)) lane.wait = 1; }
+      });
+  }
+  requestAnimationFrame(frame);
+
+  // ---------- BGM（投影） ----------
+  function renderMusic(){
+    const songs = items.filter(x => x.kind === "song");
+    const ok = songs.filter(x => x.status === "ok"), played = songs.filter(x => x.status === "played").slice(-2).reverse();
+    $("mcount").textContent = "受付 " + songs.length + "件";
+    const L = $("mlist"); L.replaceChildren();
+    if (!cfg.music) { L.append(el("li", "none", "いまは受付していません")); return; }
+    if (!ok.length && !played.length) { const p = el("div", "none", "聴きたい曲を、スマホから送ってください。運営が確認してから流します。"); L.append(p); return; }
+    const row = (x, i, cls, label) => { const li = el("li", cls); li.append(el("span", "no", label), document.createTextNode(x.text)); if (x.artist) li.append(el("span", null, x.artist)); return li; };
+    ok.slice(0, 2).forEach((x, i) => L.append(row(x, i, "", i === 0 ? "つぎ" : String(i + 1))));
+    played.slice(0, Math.max(0, 2 - Math.min(ok.length, 2))).forEach(x => L.append(row(x, 0, "played", "済")));
+  }
+
+  // ---------- 編集パネル ----------
+  function openPanel(on){ $("panel").hidden = !on; if (on) { syncPanel(); $("k-title").focus(); } }
+  $("b-edit").addEventListener("click", () => openPanel($("panel").hidden));
+  $("p-close").addEventListener("click", () => openPanel(false));
+  $("b-full").addEventListener("click", full);
+  function full(){ if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.(); }
+  addEventListener("keydown", e => {
+    if (view !== "screen" || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+    if (e.key === "e" || e.key === "E") { e.preventDefault(); openPanel($("panel").hidden); }
+    if (e.key === "f" || e.key === "F") full();
+    if (e.key === "Escape") openPanel(false);
+  });
+  function syncPanel(){
+    document.querySelectorAll("[data-k]").forEach(i => {
+      if (i === document.activeElement) return;
+      if (i.type === "checkbox") i.checked = !!cfg[i.dataset.k]; else i.value = cfg[i.dataset.k] ?? "";
+    });
+    $("p-state").innerHTML = demo
+      ? "直した文言は<b>このPCのブラウザに自動で保存</b>されます（デモモード）。"
+      : admin ? "直した文言は<b>すぐにSupabaseに保存</b>されます（チェックインURLなどもスマホに反映）。"
+              : "運営の合言葉が入っていないため、<b>このPCの中だけ</b>に保存します。このPCで運営ページ（#admin）に合言葉を入れると、Supabaseに保存されます。";
+  }
+  let saveT;
+  document.querySelectorAll("[data-k]").forEach(i => i.addEventListener(i.type === "checkbox" || i.tagName === "SELECT" ? "change" : "input", () => {
+    cfg[i.dataset.k] = i.type === "checkbox" ? i.checked : i.value;
+    store.set("cd26-wait-cfg5", JSON.stringify(cfg)); applyCfg();
+    clearTimeout(saveT); saveT = setTimeout(saveRemote, 600);
+  }));
+  $("p-reset").addEventListener("click", () => { cfg = { ...DEFAULTS }; store.set("cd26-wait-cfg5", "{}"); applyCfg(); saveRemote(); });
+  async function saveRemote(){
+    if (!live || !admin) return;
+    const { data, error } = await db.rpc("wait_save_config", { p_pass: pass, p_event: EVENT_ID, p_data: cfg });
+    if (error || !data) $("p-state").innerHTML = "<b>保存できませんでした。</b>運営ページ（#admin）で合言葉を入れ直してください。";
+  }
+
+  // ---------- スマホ ----------
+  let tab = "song";
+  function setTab(t){ tab = t; $("t-msg").setAttribute("aria-selected", String(t === "msg")); $("t-song").setAttribute("aria-selected", String(t === "song")); $("f-msg").hidden = t !== "msg"; applyCfg(); }
+  $("t-msg").addEventListener("click", () => setTab("msg")); $("t-song").addEventListener("click", () => setTab("song"));
+  $("flag-sm").innerHTML = flag(COLORS[1]);
+  $("in-msg").addEventListener("input", e => $("c-msg").textContent = e.target.value.length + " / 40");
+  const st = (id, msg, err) => { $(id).textContent = msg; $(id).classList.toggle("err", !!err); };
+  function ready(id){ if (demo || (live && uid)) return true; st(id, "つながっていません。電波のよい所で開き直してください。", true); return false; }
+  async function send(kind, text, artist){
+    const doc = { kind, text, artist: artist || "", status: "new", hidden: false };
+    if (demo) { addLocal(kind, text, artist); return; }
+    const { error } = await db.from("wait_requests").insert({ event_id: EVENT_ID, kind, text: doc.text, artist: doc.artist });
+    if (error) throw error;
+  }
+  let lastSend = 0, goTimer = null;
+  function afterSend(){
+    const url = (cfg.checkinUrl || "").trim();
+    if (!cfg.goCheckin || !/^https?:\/\//.test(url)) return;
+    $("go-now").href = url;
+    const first = !store.get("cd26-checkin-shown");
+    store.set("cd26-checkin-shown", "1");
+    $("go").hidden = false; $("go-now").focus();
+    clearInterval(goTimer);
+    if (!first) { $("go-count").textContent = ""; return; }   // 2回目からは自動で移らず、ボタンだけ
+    let n = 6;
+    const tickGo = () => { $("go-count").textContent = n + "秒後に移ります"; if (n-- <= 0) { clearInterval(goTimer); location.href = url; } };
+    tickGo(); goTimer = setInterval(tickGo, 1000);
+  }
+  $("go-stay").addEventListener("click", () => { clearInterval(goTimer); $("go").hidden = true; });
+  $("flag-go").innerHTML = flag(COLORS[2]);
+  $("send-msg").addEventListener("click", async () => {
+    const t = $("in-msg").value.trim();
+    if (!t) return st("st-msg", "ひとことを書いてください。", true);
+    if (Date.now() - lastSend < 5000) return st("st-msg", "少し待ってから、もう一度送ってください。", true);
+    if (!ready("st-msg")) return;
+    $("send-msg").disabled = true;
+    try { await send("msg", t.slice(0, 40)); lastSend = Date.now(); $("in-msg").value = ""; $("c-msg").textContent = "0 / 40"; st("st-msg", cfg.approve ? "送りました！ 運営が確認してからスクリーンに流れます。" : "送りました！ スクリーンを見てみてください。"); afterSend(); }
+    catch (e) { st("st-msg", "送れませんでした。少し待ってからもう一度押してください。", true); }
+    finally { $("send-msg").disabled = false; }
+  });
+  $("send-song").addEventListener("click", async () => {
+    const t = $("in-song").value.trim(), a = "";
+    if (!t) return st("st-song", "流してほしい曲を書いてください。", true);
+    if (!ready("st-song")) return;
+    $("send-song").disabled = true;
+    try { await send("song", t.slice(0, 40), a.slice(0, 40)); $("in-song").value = ""; st("st-song", "リクエストしました！ 流れるかどうかは、スクリーンで確認できます。"); afterSend(); }
+    catch (e) { st("st-song", "送れませんでした。少し待ってからもう一度押してください。", true); }
+    finally { $("send-song").disabled = false; }
+  });
+
+  // ---------- 運営 ----------
+  const STL = { new: "未確認", ok: "流す", played: "流した", skip: "見送り" };
+  const hhmm = x => { const t = x.at && x.at.toDate ? x.at.toDate() : x.at instanceof Date ? x.at : null; return t ? `${t.getHours()}:${String(t.getMinutes()).padStart(2, "0")}` : "…"; };
+  async function change(x, patch){
+    try { if (demo) { Object.assign(x, patch); render(); } else { const { data, error } = await db.rpc("wait_update", { p_pass: pass, p_id: x.id, p_status: patch.status ?? null, p_hidden: patch.hidden ?? null }); if (error || !data) throw error || new Error("denied"); await loadItems(); } }
+    catch (e) { banner("変更できませんでした。運営ページで合言葉を入れているか確認してください。"); }
+  }
+  function btn(label, fn){ const b = el("button", "ghost", label); b.type = "button"; b.addEventListener("click", fn); return b; }
+  function renderAdmin(){
+    const S = $("a-songs"); S.replaceChildren();
+    const order = { new: 0, ok: 1, played: 2, skip: 3 };
+    for (const x of items.filter(x => x.kind === "song").sort((a, b) => order[a.status] - order[b.status])) {
+      const tr = el("tr");
+      const tdS = el("td"); tdS.append(el("span", "st " + x.status, STL[x.status]));
+      const tdB = el("td"); const bs = el("div", "btns");
+      if (x.status !== "ok") bs.append(btn("流す", () => change(x, { status: "ok" })));
+      if (x.status === "ok") bs.append(btn("流した", () => change(x, { status: "played" })));
+      if (x.status !== "skip") bs.append(btn("見送り", () => change(x, { status: "skip" })));
+      if (demo || admin) tdB.append(bs);
+      tr.append(el("td", null, hhmm(x)), el("td", null, x.text + (x.artist ? "（" + x.artist + "）" : "")), tdS, tdB); S.append(tr);
+    }
+    if (!S.children.length) { const tr = el("tr"); const td = el("td", null, "まだリクエストはありません。"); td.colSpan = 4; tr.append(td); S.append(tr); }
+    const M = $("a-msgs"); M.replaceChildren();
+    for (const x of items.filter(x => x.kind === "msg").slice().reverse()) {
+      const tr = el("tr"); if (x.hidden) tr.style.opacity = ".45";
+      const onScreen = !x.hidden && (cfg.approve ? x.status === "ok" : x.status !== "skip");
+      const tdB = el("td"); const bs = el("div", "btns");
+      if (cfg.approve && x.status !== "ok" && !x.hidden) bs.append(btn("流す", () => change(x, { status: "ok" })));
+      bs.append(btn(x.hidden ? "表示に戻す" : "非表示", () => change(x, { hidden: !x.hidden })));
+      tdB.append(bs);
+      tr.append(el("td", null, hhmm(x)), el("td", null, x.text), el("td", null, x.hidden ? "非表示" : onScreen ? "流れている" : "未確認"), tdB); M.append(tr);
+    }
+  }
+  function banner(msg){ $("banner").textContent = msg || ""; $("banner").hidden = !msg; }
+
+  function render(){ renderMusic(); renderAdmin(); }
+  function onItems(list){
+    for (const x of list) { if (!known.has(x.id)) { known.add(x.id); if (!firstLoad && x.kind === "msg") fresh.push(x.id); } }
+    items = list; firstLoad = false; render();
+  }
+
+  // ---------- デモモード ----------
+  const SAMPLE_MSG = ["尾関プロの話がたのしみ！", "モルック初めてです", "同期以外の人と話したい", "懇親会のごはん", "他の事業所の話を聞きたい", "朝早くて眠い…けど楽しみ", "先輩に聞きたいことがたくさん", "今日は新しい人と3人話す", "クリスマスっぽい会場がうれしい", "ゴルフ、実はやってみたい", "自己紹介シートちゃんと書いた！", "知らない人ばかりでドキドキ", "モルックで優勝したい", "久しぶりの研修施設", "お昼ごはんが気になる"];
+  let localN = 0;
+  function addLocal(kind, text, artist){
+    const x = { id: "d" + (++localN) + "-" + Date.now(), kind, text, artist: artist || "", status: "new", hidden: false, at: new Date() };
+    onItems([...items, x]);
+  }
+  function startDemo(msg){
+    demo = true; banner(msg); $("demotag").hidden = false; $("my-uid").textContent = "（デモモード）";
+    const now = Date.now();
+    const seed = SAMPLE_MSG.slice(0, 9).map((t, i) => ({ id: "s" + i, kind: "msg", text: t, artist: "", status: "new", hidden: false, at: new Date(now - (20 - i) * 60000) }));
+    const songs = [["G線上のアリア（バッハ）", "", "ok"], ["メイプル・リーフ・ラグ", "", "ok"], ["ジングル・ベル", "", "played"], ["（参加者がリクエストした曲）", "", "new"], ["きよしこの夜", "", "new"]]
+      .map(([t, a, s], i) => ({ id: "m" + i, kind: "song", text: t, artist: a, status: s, hidden: false, at: new Date(now - (12 - i) * 60000) }));
+    onItems([...seed, ...songs]);
+    // 動きが見えるように、ときどきダミーのひとことが届く
+    let k = 9; setInterval(() => { if (view === "screen") addLocal("msg", SAMPLE_MSG[k++ % SAMPLE_MSG.length]); }, 9000);
+    applyCfg();
+  }
+
+  // ---------- 起動 ----------
+  route();
+  const DEMO_MSG = "デモモードです（ダミーのリクエストを表示しています）。本番では、このファイルの SUPABASE_URL と SUPABASE_KEY を書き換えてください（セットアップ手順の2）。いまの投稿はこの端末の中だけです。";
+  if (SUPABASE_URL === "ここに貼る" || /[?&]demo/.test(location.search)) return startDemo(DEMO_MSG);
+  if (typeof supabase === "undefined") return startDemo("Supabaseを読み込めないため、デモモードで表示しています。インターネットにつながっているか確認してください。");
+
+  const toItem = r => ({ id: r.id, kind: r.kind, text: r.text, artist: r.artist || "", status: r.status, hidden: r.hidden, at: new Date(r.created_at) });
+  async function loadItems(){
+    const { data, error } = await db.from("wait_requests").select("*").eq("event_id", EVENT_ID).order("created_at");
+    if (error) { banner("リクエストを読み込めませんでした。SupabaseでSQLを実行したか確認してください（セットアップ手順の1）。"); return; }
+    banner(""); onItems(data.map(toItem));
+  }
+  async function loadConfig(){
+    const { data } = await db.from("wait_config").select("data").eq("event_id", EVENT_ID).maybeSingle();
+    if (data && data.data) { const local = JSON.parse(store.get("cd26-wait-cfg5") || "{}"); cfg = { ...DEFAULTS, ...data.data, ...(admin ? {} : (view === "screen" ? local : {})) }; }
+    applyCfg();
+  }
+  let pass = store.get("cd26-wait-pass") || "";
+  async function checkPass(p){
+    if (!p) return false;
+    const { data, error } = await db.rpc("wait_check_pass", { p_pass: p });
+    return !error && data === true;
+  }
+  function showLogin(){
+    $("login").hidden = admin; $("lg-who").hidden = !admin;
+    $("lg-who").replaceChildren();
+    if (admin) { $("lg-who").append(document.createTextNode("運営として操作できます（この端末）。　")); $("lg-who").append(btn("合言葉を消す", () => { pass = ""; store.set("cd26-wait-pass", ""); admin = false; showLogin(); })); }
+    $("my-uid").textContent = admin ? "運営" : "（合言葉が入っていません）";
+    syncPanel(); render();
+  }
+  $("lg-go").addEventListener("click", async () => {
+    $("lg-go").disabled = true; st("st-lg", "");
+    const p = $("lg-pass").value;
+    const ok = await checkPass(p);
+    $("lg-go").disabled = false;
+    if (!ok) return st("st-lg", "合言葉がちがうようです。もう一度入れてください。", true);
+    pass = p; store.set("cd26-wait-pass", p); admin = true; $("lg-pass").value = ""; showLogin(); loadConfig();
+  });
+  try {
+    db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
+    live = true; uid = "anon";
+    admin = await checkPass(pass); showLogin();
+    await loadConfig(); await loadItems();
+    // 変更をすぐ受け取る（Realtime）。届かないときのために15秒ごとにも読み直す
+    db.channel("wait-" + EVENT_ID)
+      .on("postgres_changes", { event: "*", schema: "public", table: "wait_requests", filter: "event_id=eq." + EVENT_ID }, () => loadItems())
+      .on("postgres_changes", { event: "*", schema: "public", table: "wait_config", filter: "event_id=eq." + EVENT_ID }, () => loadConfig())
+      .subscribe();
+    setInterval(() => { loadItems(); if (view !== "screen" || !admin) loadConfig(); }, 15000);
+  } catch (e) { startDemo("Supabaseの設定に誤りがあるため、デモモードで表示しています。SUPABASE_URL と SUPABASE_KEY を確認してください。"); }
+})();
+</script>
+</body>
+</html>
